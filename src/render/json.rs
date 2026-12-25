@@ -55,7 +55,7 @@ fn to_json(r: &Report) -> String {
         "\"sources\":[{}],\"year\":{},\"total\":{},\"timestamped\":{},\"programs\":{},\"git\":{},\
          \"hours\":[{}],\"peak_hour\":{},\"night_owl\":{},\"longest_streak\":{},\"sudo\":{},\
          \"force_pushes\":{},\"pipes_per_command\":{},\"busiest_day\":{},\
-         \"longest_command_chars\":{},\"sudo_retries\":{},\"typos\":[{}],\
+         \"longest_command_chars\":{},\"sudo_retries\":{},\"compare\":{},\"typos\":[{}],\
          \"persona\":{{\"name\":{},\"tagline\":{},\"traits\":[{}]}}",
         sources.join(","),
         r.year.map_or("null".into(), |y| y.to_string()),
@@ -77,6 +77,18 @@ fn to_json(r: &Report) -> String {
         // Only the length: the command itself stays on your machine.
         s.longest_command.as_ref().map_or(0, |c| c.chars().count()),
         s.sudo_retries,
+        r.compare.as_ref().map_or("null".into(), |c| {
+            let riser = c.riser.as_ref().map_or("null".into(), |(p, b, n)| {
+                format!("{{\"program\":{},\"before\":{b},\"now\":{n}}}", string(p))
+            });
+            let newcomer = c.newcomer.as_ref().map_or("null".into(), |(p, n)| {
+                format!("{{\"program\":{},\"count\":{n}}}", string(p))
+            });
+            format!(
+                "{{\"previous_year\":{},\"previous_total\":{},\"riser\":{riser},\"newcomer\":{newcomer}}}",
+                c.previous_year, c.previous_total
+            )
+        }),
         typos.join(","),
         string(r.verdict.persona.name),
         string(r.verdict.persona.tagline),

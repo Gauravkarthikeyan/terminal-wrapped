@@ -1,4 +1,5 @@
 mod args;
+mod compare;
 mod detect;
 mod parse;
 mod persona;
@@ -70,8 +71,15 @@ fn main() -> ExitCode {
     }
 
     let offset = tz::local_offset().unwrap_or(0);
+    let mut previous = None;
     if let Some(y) = year {
         let timed = entries.iter().any(|e| e.timestamp.is_some());
+        let last_year: Vec<parse::Entry> = entries
+            .iter()
+            .filter(|e| stats::in_year(e, y - 1, offset))
+            .cloned()
+            .collect();
+        previous = Some((y - 1, stats::compute(&last_year, offset)));
         entries.retain(|e| stats::in_year(e, y, offset));
         if entries.is_empty() {
             let untimed = if !timed {
@@ -85,6 +93,9 @@ fn main() -> ExitCode {
     }
     let mut report = Report::build(sources, &entries, offset);
     report.year = year;
+    report.compare = previous.and_then(|(py, before)| {
+        compare::compare(py, before.total, &report.stats.programs, &before.programs)
+    });
     if let Some(path) = &card {
         if let Err(e) = std::fs::write(path, render::card::svg(&report)) {
             eprintln!("could not write {}: {e}", path.display());

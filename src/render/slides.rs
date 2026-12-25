@@ -137,6 +137,32 @@ pub fn slides(r: &Report) -> Vec<Slide> {
         out.push(slide("You forgot sudo", headline, lines));
     }
 
+    if let Some(c) = &r.compare {
+        let change = s.total as f64 / c.previous_total as f64 - 1.0;
+        let headline = format!("{:+.0}% commands", change * 100.0);
+        let mut lines = vec![format!(
+            "{} in {}, {} this year.",
+            group(c.previous_total),
+            c.previous_year,
+            group(s.total)
+        )];
+        if let Some((p, before, now)) = &c.riser {
+            lines.push(format!(
+                "Fastest riser: `{p}`, {} → {}.",
+                group(*before),
+                group(*now)
+            ));
+        }
+        if let Some((p, n)) = &c.newcomer {
+            lines.push(format!("New this year: `{p}`, {} runs.", group(*n)));
+        }
+        out.push(slide(
+            &format!("Compared with {}", c.previous_year),
+            headline,
+            lines,
+        ));
+    }
+
     if let Some(t) = r.typos.first() {
         let times = if t.count == 1 {
             "once".to_string()
@@ -294,6 +320,21 @@ mod tests {
         let git = &all[2];
         assert_eq!(git.headline, "git status");
         assert!(git.lines[1].contains("1 of them with --force"));
+    }
+
+    #[test]
+    fn the_comparison_slide_shows_the_change_and_the_riser() {
+        let entries: Vec<Entry> = (0..15).map(|i| entry("cargo test", Some(i))).collect();
+        let mut r = Report::build(vec![], &entries, 0);
+        r.compare =
+            crate::compare::compare(2024, 10, &r.stats.programs, &[("cargo".to_string(), 5)]);
+        let all = slides(&r);
+        let c = all
+            .iter()
+            .find(|s| s.kicker == "Compared with 2024")
+            .unwrap();
+        assert_eq!(c.headline, "+50% commands");
+        assert_eq!(c.lines[1], "Fastest riser: `cargo`, 5 → 15.");
     }
 
     #[test]

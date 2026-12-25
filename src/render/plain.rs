@@ -54,6 +54,23 @@ pub fn write(out: &mut impl Write, r: &Report) -> io::Result<()> {
     if let Some(cmd) = &s.longest_command {
         writeln!(out, "longest command: {} characters", cmd.chars().count())?;
     }
+    if let Some(c) = &r.compare {
+        let change = s.total as f64 / c.previous_total as f64 - 1.0;
+        writeln!(
+            out,
+            "vs {}: {:+.0}% commands ({} → {})",
+            c.previous_year,
+            change * 100.0,
+            c.previous_total,
+            s.total
+        )?;
+        if let Some((prog, before, now)) = &c.riser {
+            writeln!(out, "  fastest riser: {prog} ({before} → {now})")?;
+        }
+        if let Some((prog, n)) = &c.newcomer {
+            writeln!(out, "  new this year: {prog} ({n})")?;
+        }
+    }
     if s.sudo_retries > 0 {
         writeln!(out, "forgot sudo: {} times", s.sudo_retries)?;
     }

@@ -2,6 +2,7 @@
 
 use std::path::PathBuf;
 
+use crate::compare::Compare;
 use crate::parse::Entry;
 use crate::persona::{self, Verdict};
 use crate::stats::{self, Stats};
@@ -15,6 +16,8 @@ pub struct Report {
     pub verdict: Verdict,
     /// Set by `--year`: the stats only cover this year.
     pub year: Option<i64>,
+    /// Also set by `--year`, when the history reaches back into the year before.
+    pub compare: Option<Compare>,
 }
 
 impl Report {
@@ -28,6 +31,7 @@ impl Report {
             typos,
             verdict,
             year: None,
+            compare: None,
         }
     }
 
