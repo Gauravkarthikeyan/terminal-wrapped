@@ -17,12 +17,13 @@ use args::{Command, Output};
 use report::Report;
 
 fn main() -> ExitCode {
-    let (files, output, card) = match args::parse(std::env::args_os().skip(1)) {
+    let (files, output, card, year) = match args::parse(std::env::args_os().skip(1)) {
         Ok(Command::Run {
             files,
             output,
             card,
-        }) => (files, output, card),
+            year,
+        }) => (files, output, card, year),
         Ok(Command::Help) => {
             print!("{}", args::HELP);
             return ExitCode::SUCCESS;
@@ -68,7 +69,22 @@ fn main() -> ExitCode {
         }
     }
 
-    let report = Report::build(sources, &entries, tz::local_offset().unwrap_or(0));
+    let offset = tz::local_offset().unwrap_or(0);
+    if let Some(y) = year {
+        let timed = entries.iter().any(|e| e.timestamp.is_some());
+        entries.retain(|e| stats::in_year(e, y, offset));
+        if entries.is_empty() {
+            let untimed = if !timed {
+                " (bash only saves timestamps when HISTTIMEFORMAT is set)"
+            } else {
+                ""
+            };
+            eprintln!("no timestamped commands from {y}{untimed}");
+            return ExitCode::from(2);
+        }
+    }
+    let mut report = Report::build(sources, &entries, offset);
+    report.year = year;
     if let Some(path) = &card {
         if let Err(e) = std::fs::write(path, render::card::svg(&report)) {
             eprintln!("could not write {}: {e}", path.display());

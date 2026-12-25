@@ -13,11 +13,14 @@ pub fn write(out: &mut impl Write, r: &Report) -> io::Result<()> {
         writeln!(out, "{n:>7} commands  {}", path.display())?;
     }
     writeln!(out)?;
-    writeln!(
-        out,
-        "{} commands, {} with timestamps",
-        s.total, s.timestamped
-    )?;
+    match r.year {
+        Some(y) => writeln!(out, "{} commands in {y}", s.total)?,
+        None => writeln!(
+            out,
+            "{} commands, {} with timestamps",
+            s.total, s.timestamped
+        )?,
+    }
     writeln!(out, "top programs:")?;
     for (program, n) in s.programs.iter().take(5) {
         writeln!(out, "  {n:>6}  {program}")?;

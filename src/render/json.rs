@@ -52,12 +52,13 @@ fn to_json(r: &Report) -> String {
     let mut j = String::from("{");
     let _ = write!(
         j,
-        "\"sources\":[{}],\"total\":{},\"timestamped\":{},\"programs\":{},\"git\":{},\
+        "\"sources\":[{}],\"year\":{},\"total\":{},\"timestamped\":{},\"programs\":{},\"git\":{},\
          \"hours\":[{}],\"peak_hour\":{},\"night_owl\":{},\"longest_streak\":{},\"sudo\":{},\
          \"force_pushes\":{},\"pipes_per_command\":{},\"busiest_day\":{},\
          \"longest_command_chars\":{},\"sudo_retries\":{},\"typos\":[{}],\
          \"persona\":{{\"name\":{},\"tagline\":{},\"traits\":[{}]}}",
         sources.join(","),
+        r.year.map_or("null".into(), |y| y.to_string()),
         s.total,
         s.timestamped,
         counts(&s.programs, "program"),

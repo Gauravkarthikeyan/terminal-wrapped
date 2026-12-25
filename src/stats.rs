@@ -137,6 +137,13 @@ pub fn civil_date(days: i64) -> (i64, u32, u32) {
     (year, month, day)
 }
 
+/// Whether `entry` ran in `year`, local time. Entries without a timestamp can't say, so they don't.
+pub fn in_year(entry: &Entry, year: i64, utc_offset: i64) -> bool {
+    entry
+        .timestamp
+        .is_some_and(|ts| civil_date((ts + utc_offset).div_euclid(DAY)).0 == year)
+}
+
 /// 0 = Monday. 1970-01-01 was a Thursday.
 pub fn weekday(days: i64) -> usize {
     (days + 3).rem_euclid(7) as usize
@@ -324,6 +331,15 @@ mod tests {
     fn longest_command_counts_characters_not_bytes() {
         let s = compute(&[at("echo ééééé", None), at("echo abcdef", None)], 0);
         assert_eq!(s.longest_command.as_deref(), Some("echo abcdef"));
+    }
+
+    #[test]
+    fn year_filter_uses_local_time_and_skips_untimed_entries() {
+        // 2025-12-31 20:00 UTC is already 2026 in IST.
+        let new_year_eve = at("ls", Some(1_767_211_200));
+        assert!(in_year(&new_year_eve, 2025, 0));
+        assert!(in_year(&new_year_eve, 2026, 5 * 3600 + 1800));
+        assert!(!in_year(&at("ls", None), 2025, 0));
     }
 
     #[test]

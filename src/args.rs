@@ -15,6 +15,7 @@ options:
   --json         print the stats as JSON
   --fast         animate, but without the dramatic pauses
   --card FILE    also write a shareable SVG card (aggregates only)
+  --year YEAR    only count commands from that year (needs timestamps)
   -h, --help     show this help
   -V, --version  show the version
 
@@ -37,6 +38,7 @@ pub enum Command {
         files: Vec<PathBuf>,
         output: Output,
         card: Option<PathBuf>,
+        year: Option<i64>,
     },
     Help,
     Version,
@@ -47,6 +49,7 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Command, String
     let (mut plain, mut json, mut fast) = (false, false, false);
     let mut only_files = false;
     let mut card = None;
+    let mut year = None;
     let mut args = args.into_iter();
 
     while let Some(arg) = args.next() {
@@ -64,6 +67,13 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Command, String
                 Some(path) => card = Some(PathBuf::from(path)),
                 None => return Err("--card needs a file name, e.g. --card wrapped.svg".into()),
             },
+            Some("--year") => {
+                let value = args.next();
+                match value.as_ref().and_then(|v| v.to_str()?.parse::<i64>().ok()) {
+                    Some(y) if (1970..=9999).contains(&y) => year = Some(y),
+                    _ => return Err("--year needs a year, e.g. --year 2026".into()),
+                }
+            }
             Some("--") => only_files = true,
             Some(flag) if flag.starts_with('-') && flag.len() > 1 => {
                 return Err(format!("unknown option {flag} (try --help)"));
@@ -82,6 +92,7 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Command, String
         files,
         output,
         card,
+        year,
     })
 }
 
@@ -100,7 +111,8 @@ mod tests {
             Ok(Command::Run {
                 files: vec![],
                 output: Output::Animated { fast: false },
-                card: None
+                card: None,
+                year: None
             })
         );
     }
@@ -112,7 +124,8 @@ mod tests {
             Ok(Command::Run {
                 files: vec!["a.txt".into(), "b.txt".into()],
                 output: Output::Json,
-                card: None
+                card: None,
+                year: None
             })
         );
         assert_eq!(
@@ -120,7 +133,8 @@ mod tests {
             Ok(Command::Run {
                 files: vec![],
                 output: Output::Animated { fast: true },
-                card: None
+                card: None,
+                year: None
             })
         );
     }
@@ -132,7 +146,8 @@ mod tests {
             Ok(Command::Run {
                 files: vec!["--weird-name".into()],
                 output: Output::Plain,
-                card: None
+                card: None,
+                year: None
             })
         );
     }
@@ -154,9 +169,24 @@ mod tests {
             Ok(Command::Run {
                 files: vec!["h.txt".into()],
                 output: Output::Animated { fast: false },
-                card: Some("me.svg".into())
+                card: Some("me.svg".into()),
+                year: None
             })
         );
         assert!(run(&["--card"]).unwrap_err().contains("--card needs"));
+    }
+
+    #[test]
+    fn year_must_be_a_plausible_year() {
+        assert!(matches!(
+            run(&["--year", "2026"]),
+            Ok(Command::Run {
+                year: Some(2026),
+                ..
+            })
+        ));
+        for bad in [&["--year"][..], &["--year", "last"], &["--year", "26"]] {
+            assert!(run(bad).unwrap_err().contains("--year needs"));
+        }
     }
 }

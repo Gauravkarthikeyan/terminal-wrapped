@@ -30,6 +30,10 @@ pub fn slides(r: &Report) -> Vec<Slide> {
         1 => "from 1 history file".to_string(),
         n => format!("from {n} history files"),
     };
+    let files = match r.year {
+        Some(y) => format!("in {y}, {files}"),
+        None => files,
+    };
     out.push(slide(
         "Your shell remembers",
         format!("{} commands", group(s.total)),

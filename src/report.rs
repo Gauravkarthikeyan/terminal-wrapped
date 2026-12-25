@@ -13,6 +13,8 @@ pub struct Report {
     pub stats: Stats,
     pub typos: Vec<Typo>,
     pub verdict: Verdict,
+    /// Set by `--year`: the stats only cover this year.
+    pub year: Option<i64>,
 }
 
 impl Report {
@@ -25,6 +27,7 @@ impl Report {
             stats,
             typos,
             verdict,
+            year: None,
         }
     }
 
