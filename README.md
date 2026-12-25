@@ -65,7 +65,7 @@ cargo run --release                       # finds your bash, zsh and fish histor
 cargo run --release -- ~/.zsh_history     # or point it at specific files
 cargo run --release -- --plain            # no animation; also --json, --fast, --help
 cargo run --release -- --card me.svg      # plus a card to share
-cargo run --release -- --year 2026        # just this year (needs timestamps)
+cargo run --release -- --year 2026        # just this year, compared with last (needs timestamps)
 ```
 
 No dependencies, nothing leaves your machine. It reads the files and prints.
@@ -135,7 +135,8 @@ have a higher bar so the specific ones get a chance.
 - [x] more slides: most chaotic day, longest one-liner, forgotten `sudo`
 - [x] release workflow: Linux (musl), macOS and Windows binaries on every `v*` tag
 - [x] `--year` for histories with timestamps
-- [ ] a year-over-year slide ("you ran 40% more `cargo` than last year")
+- [x] a year-over-year slide with `--year`: change in commands, fastest riser, newcomer
+- [ ] directory stats from zsh `EXTENDED_HISTORY` / fish `paths`: where you actually work
 
 ## License
 

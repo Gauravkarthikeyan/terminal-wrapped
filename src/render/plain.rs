@@ -42,7 +42,8 @@ pub fn write(out: &mut impl Write, r: &Report) -> io::Result<()> {
             "night owl: {:.0}% of commands between 00:00 and 05:00",
             s.night_owl * 100.0
         )?;
-        writeln!(out, "longest streak: {} days", s.longest_streak)?;
+        let days = if s.longest_streak == 1 { "day" } else { "days" };
+        writeln!(out, "longest streak: {} {days}", s.longest_streak)?;
     }
     if let Some((day, n)) = s.busiest_day.filter(|_| s.active_days > 1) {
         writeln!(
