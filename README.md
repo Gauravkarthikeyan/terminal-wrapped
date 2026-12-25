@@ -7,7 +7,7 @@ times. My terminal knows far more embarrassing things about me: how many times I
 typed `gti`, how often I `git push --force` after midnight, and that `ls` is
 somehow my second most-used "program". So I'm building the Wrapped it deserves.
 
-<img src="docs/demo.svg" alt="terminal-wrapped revealing, one slide at a time: 154 commands, git as the top program, git status as the favourite git command, a busiest hour of 00:00 with 71% of commands after midnight, sl as the signature typo, and the persona The Force Pusher." width="565">
+<img src="docs/demo.svg" alt="terminal-wrapped revealing, one slide at a time: 159 commands, git as the top program, git status as the favourite git command, a busiest hour of 00:00 with 72% of commands after midnight, Wed 26 Nov 2025 as the most chaotic day, a 137-character docker run one-liner, two forgotten sudos, sl as the signature typo, and the persona The Force Pusher." width="565">
 
 That's a real run on the sample history in [`examples/`](examples/), a made-up
 week of a student who codes at night, recorded from the terminal and turned
@@ -16,27 +16,30 @@ into an SVG by [`scripts/demo_svg.py`](scripts/demo_svg.py). Piped, or with
 
 ```text
 $ terminal-wrapped --plain examples/night-owl.zsh_history
-    154 commands  examples/night-owl.zsh_history
+    159 commands  examples/night-owl.zsh_history
 
-154 commands, 154 with timestamps
+159 commands, 159 with timestamps
 top programs:
       63  git
       26  ls
       20  cargo
       13  vim
-      10  docker
+      11  docker
 git: status (28), push (12), commit (11)
 busiest hour: 00:00
   00 █▆▄▁                  ▁▇ 23
-night owl: 71% of commands between 00:00 and 05:00
+night owl: 72% of commands between 00:00 and 05:00
 longest streak: 8 days
+most chaotic day: Wed 26 Nov 2025 (31 commands)
+longest command: 137 characters
+forgot sudo: 2 times
 typos: sl → ls (4x), gti → git (1x)
 
 you are The Force Pusher
   History is written by whoever ran `git push --force` last.
   with traces of: The 3 AM Git Pusher, The Fat Finger, The Night Owl
 
-sudo: 0  force pushes: 5  pipes per command: 0.03
+sudo: 2  force pushes: 5  pipes per command: 0.03
 ```
 
 (Run with `TZ=Asia/Kolkata`; hours are bucketed in your local time zone.)
@@ -45,7 +48,7 @@ sudo: 0  force pushes: 5  pipes per command: 0.03
 `--card wrapped.svg` also writes a card to share. Same rule: program names and
 counts, never a full command line.
 
-<img src="docs/card.svg" alt="A shareable card: 'you are The Force Pusher', top programs as bars (git 63, ls 26, cargo 20, vim 13, docker 10), 154 commands, 71% after midnight, an 8 day streak, and the signature typo sl → ls." width="360">
+<img src="docs/card.svg" alt="A shareable card: 'you are The Force Pusher', top programs as bars (git 63, ls 26, cargo 20, vim 13, docker 11), 159 commands, 72% after midnight, an 8 day streak, and the signature typo sl → ls." width="360">
 
 ## Try it
 
@@ -105,6 +108,11 @@ have a higher bar so the specific ones get a chance.
 - **Typo detection needs a frequency check.** `gti` is one edit away from
   `git`, but `cp` is also one edit away from `cd`. A program only counts
   as a typo if the command it's one edit away from is used at least 5× more.
+- **`sudo !!` never appears in a history file.** Bash and zsh expand `!!`
+  before saving the line, so the history holds `sudo apt install jq` right after
+  `apt install jq`. That pair is what gets counted as a forgotten sudo. The
+  date on the "most chaotic day" slide comes from Howard Hinnant's
+  `civil_from_days`, about ten lines, instead of a date crate.
 - **The standard library can't tell you your time zone.** Rather than add a time
   crate for one number, it asks `date +%z`.
 
@@ -115,7 +123,7 @@ have a higher bar so the specific ones get a chance.
 - [x] a terminal personality ("The 3 AM Git Pusher", "The Docker Whisperer", ...)
 - [x] animated slide-by-slide reveal, plus `--plain` and `--json`
 - [x] a shareable SVG card (`--card`)
-- [ ] more slides: most chaotic day, longest command, `sudo !!` count
+- [x] more slides: most chaotic day, longest one-liner, forgotten `sudo`
 
 ## License
 

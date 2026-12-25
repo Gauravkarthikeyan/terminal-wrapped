@@ -152,3 +152,8 @@
 : 1764534821:2;git commit -m wip
 : 1764535041:2;cargo test
 : 1764535155:2;git status
+: 1764535390:0;apt install ripgrep
+: 1764535396:9;sudo apt install ripgrep
+: 1764535722:4;docker run --rm -it -v "$PWD":/work -w /work -e RUST_LOG=debug -p 8080:8080 --name scratch rust:1-slim cargo run --release -- --port 8080
+: 1764535903:0;apt install hyperfine
+: 1764535907:7;sudo apt install hyperfine
