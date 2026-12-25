@@ -5,6 +5,8 @@ use std::io::{self, Write};
 use crate::report::Report;
 use crate::spark;
 
+use super::slides;
+
 pub fn write(out: &mut impl Write, r: &Report) -> io::Result<()> {
     let s = &r.stats;
     for (path, n) in &r.sources {
@@ -38,6 +40,19 @@ pub fn write(out: &mut impl Write, r: &Report) -> io::Result<()> {
             s.night_owl * 100.0
         )?;
         writeln!(out, "longest streak: {} days", s.longest_streak)?;
+    }
+    if let Some((day, n)) = s.busiest_day.filter(|_| s.active_days > 1) {
+        writeln!(
+            out,
+            "most chaotic day: {} ({n} commands)",
+            slides::date(day)
+        )?;
+    }
+    if let Some(cmd) = &s.longest_command {
+        writeln!(out, "longest command: {} characters", cmd.chars().count())?;
+    }
+    if s.sudo_retries > 0 {
+        writeln!(out, "forgot sudo: {} times", s.sudo_retries)?;
     }
     if !r.typos.is_empty() {
         let list: Vec<String> = r

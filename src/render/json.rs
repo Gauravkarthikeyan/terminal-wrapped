@@ -8,6 +8,7 @@ use std::fmt::Write as _;
 use std::io::{self, Write};
 
 use crate::report::Report;
+use crate::stats::civil_date;
 
 pub fn write(out: &mut impl Write, r: &Report) -> io::Result<()> {
     writeln!(out, "{}", to_json(r))
@@ -53,7 +54,8 @@ fn to_json(r: &Report) -> String {
         j,
         "\"sources\":[{}],\"total\":{},\"timestamped\":{},\"programs\":{},\"git\":{},\
          \"hours\":[{}],\"peak_hour\":{},\"night_owl\":{},\"longest_streak\":{},\"sudo\":{},\
-         \"force_pushes\":{},\"pipes_per_command\":{},\"typos\":[{}],\
+         \"force_pushes\":{},\"pipes_per_command\":{},\"busiest_day\":{},\
+         \"longest_command_chars\":{},\"sudo_retries\":{},\"typos\":[{}],\
          \"persona\":{{\"name\":{},\"tagline\":{},\"traits\":[{}]}}",
         sources.join(","),
         s.total,
@@ -67,6 +69,13 @@ fn to_json(r: &Report) -> String {
         s.sudo,
         s.force_pushes,
         number(s.pipes_per_command),
+        s.busiest_day.map_or("null".into(), |(day, n)| {
+            let (y, m, d) = civil_date(day);
+            format!("{{\"date\":\"{y:04}-{m:02}-{d:02}\",\"commands\":{n}}}")
+        }),
+        // Only the length: the command itself stays on your machine.
+        s.longest_command.as_ref().map_or(0, |c| c.chars().count()),
+        s.sudo_retries,
         typos.join(","),
         string(r.verdict.persona.name),
         string(r.verdict.persona.tagline),

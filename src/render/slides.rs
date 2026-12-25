@@ -2,6 +2,7 @@
 
 use crate::report::Report;
 use crate::spark;
+use crate::stats::{civil_date, weekday};
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Slide {
@@ -89,6 +90,49 @@ pub fn slides(r: &Report) -> Vec<Slide> {
         ));
     }
 
+    if let Some((day, n)) = s.busiest_day.filter(|_| s.active_days > 1) {
+        let usual = s.timestamped as f64 / s.active_days as f64;
+        out.push(slide(
+            "Your most chaotic day",
+            date(day),
+            vec![
+                format!("{} commands in one day.", group(n)),
+                format!("On an ordinary day you ran about {usual:.0}."),
+            ],
+        ));
+    }
+
+    if let Some(cmd) = s
+        .longest_command
+        .as_deref()
+        .filter(|c| c.chars().count() >= LONG)
+    {
+        let mut lines = hard_wrap(cmd, ONE_LINER_WIDTH, 3);
+        lines.push("All on one line. Was that a script?".to_string());
+        out.push(slide(
+            "Your longest one-liner",
+            format!("{} characters", group(cmd.chars().count())),
+            lines,
+        ));
+    }
+
+    if s.sudo_retries > 0 {
+        let mut lines = vec!["Ran it, got told no, ran it again with sudo.".to_string()];
+        if let Some((program, n)) = &s.sudo_retry_top {
+            let times = if *n == 1 {
+                "once".to_string()
+            } else {
+                format!("{n} times")
+            };
+            lines.push(format!("Most often `{program}`: {times}."));
+        }
+        let headline = match s.sudo_retries {
+            1 => "once".to_string(),
+            n => format!("{} times", group(n)),
+        };
+        out.push(slide("You forgot sudo", headline, lines));
+    }
+
     if let Some(t) = r.typos.first() {
         let times = if t.count == 1 {
             "once".to_string()
@@ -116,6 +160,38 @@ pub fn slides(r: &Report) -> Vec<Slide> {
         lines.push(format!("With traces of {}.", names.join(", ")));
     }
     out.push(slide("Your terminal personality", v.persona.name, lines));
+    out
+}
+
+/// Shorter than this, the longest command isn't worth a slide.
+const LONG: usize = 40;
+/// The card's text width, so a command with no spaces still fits.
+const ONE_LINER_WIDTH: usize = 54;
+
+/// "Tue 14 Oct 2025".
+pub fn date(days: i64) -> String {
+    const DAYS: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    const MONTHS: [&str; 12] = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ];
+    let (y, m, d) = civil_date(days);
+    format!("{} {d} {} {y}", DAYS[weekday(days)], MONTHS[m as usize - 1])
+}
+
+/// Cut into rows of `width` characters, at most `rows` of them, the last ending in "…" if cut short.
+fn hard_wrap(text: &str, width: usize, rows: usize) -> Vec<String> {
+    let chars: Vec<char> = text.chars().collect();
+    let mut out: Vec<String> = chars
+        .chunks(width)
+        .take(rows)
+        .map(|c| c.iter().collect())
+        .collect();
+    if chars.len() > width * rows
+        && let Some(last) = out.last_mut()
+    {
+        last.pop();
+        last.push('…');
+    }
     out
 }
 
@@ -190,6 +266,9 @@ mod tests {
             entries.push(entry("ls", Some(1_764_000_030 + i * 60)));
         }
         entries.push(entry("git push --force", Some(1_764_100_000)));
+        entries.push(entry("apt install jq", None));
+        entries.push(entry("sudo apt install jq", None));
+        entries.push(entry(&format!("echo {}", "x".repeat(200)), None));
         entries.push(entry("sl", None));
         let r = Report::build(vec![(PathBuf::from("h"), entries.len())], &entries, 0);
         let all = slides(&r);
@@ -201,6 +280,9 @@ mod tests {
                 "Your #1 program was",
                 "Your favourite git command",
                 "Your terminal was busiest at",
+                "Your most chaotic day",
+                "Your longest one-liner",
+                "You forgot sudo",
                 "Your signature typo",
                 "Your terminal personality",
             ]
@@ -208,6 +290,21 @@ mod tests {
         let git = &all[2];
         assert_eq!(git.headline, "git status");
         assert!(git.lines[1].contains("1 of them with --force"));
+    }
+
+    #[test]
+    fn dates_read_like_a_calendar() {
+        // 1_764_000_000 is Mon 24 Nov 2025 in UTC.
+        assert_eq!(date(1_764_000_000 / 86_400), "Mon 24 Nov 2025");
+    }
+
+    #[test]
+    fn the_longest_command_is_cut_into_card_width_rows() {
+        let rows = hard_wrap(&"a".repeat(200), 54, 3);
+        assert_eq!(rows.len(), 3);
+        assert!(rows.iter().all(|r| r.chars().count() == 54));
+        assert!(rows[2].ends_with('…'));
+        assert_eq!(hard_wrap("short", 54, 3), ["short"]);
     }
 
     #[test]
