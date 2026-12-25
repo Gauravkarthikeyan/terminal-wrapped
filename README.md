@@ -136,7 +136,8 @@ have a higher bar so the specific ones get a chance.
 - [x] release workflow: Linux (musl), macOS and Windows binaries on every `v*` tag
 - [x] `--year` for histories with timestamps
 - [x] a year-over-year slide with `--year`: change in commands, fastest riser, newcomer
-- [ ] directory stats from zsh `EXTENDED_HISTORY` / fish `paths`: where you actually work
+- [ ] most-touched files, from the `paths:` list fish keeps for each command
+- [ ] zsh's elapsed-time field: your longest-running command
 
 ## License
 
