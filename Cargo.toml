@@ -2,5 +2,16 @@
 name = "terminal-wrapped"
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.88"
+description = "Spotify Wrapped for your shell history: bash, zsh and fish stats, typos and a terminal persona"
+license = "MIT"
+repository = "https://github.com/Gauravkarthikeyan/terminal-wrapped"
+readme = "README.md"
+keywords = ["cli", "shell", "history", "zsh", "wrapped"]
+categories = ["command-line-utilities"]
+
+[profile.release]
+strip = true
+lto = true
 
 [dependencies]

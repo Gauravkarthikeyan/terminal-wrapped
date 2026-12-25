@@ -53,6 +53,14 @@ counts, never a full command line.
 ## Try it
 
 ```sh
+cargo install --git https://github.com/Gauravkarthikeyan/terminal-wrapped
+terminal-wrapped
+```
+
+Needs Rust 1.88 or newer. Prebuilt binaries for Linux, macOS and Windows go up
+on the releases page with each tagged version. From a clone:
+
+```sh
 cargo run --release                       # finds your bash, zsh and fish history
 cargo run --release -- ~/.zsh_history     # or point it at specific files
 cargo run --release -- --plain            # no animation; also --json, --fast, --help
@@ -124,6 +132,7 @@ have a higher bar so the specific ones get a chance.
 - [x] animated slide-by-slide reveal, plus `--plain` and `--json`
 - [x] a shareable SVG card (`--card`)
 - [x] more slides: most chaotic day, longest one-liner, forgotten `sudo`
+- [x] release workflow: Linux (musl), macOS and Windows binaries on every `v*` tag
 
 ## License
 
