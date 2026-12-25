@@ -76,6 +76,15 @@ pub fn write(out: &mut impl Write, r: &Report) -> io::Result<()> {
         let program = cmd.split_whitespace().next().unwrap_or("");
         writeln!(out, "longest wait: {program}, {}", slides::duration(*secs))?;
     }
+    if !s.paths.is_empty() {
+        let list: Vec<String> = s
+            .paths
+            .iter()
+            .take(3)
+            .map(|(p, n)| format!("{p} ({n})"))
+            .collect();
+        writeln!(out, "most touched files: {}", list.join(", "))?;
+    }
     if s.sudo_retries > 0 {
         writeln!(out, "forgot sudo: {} times", s.sudo_retries)?;
     }

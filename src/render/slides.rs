@@ -133,6 +133,28 @@ pub fn slides(r: &Report) -> Vec<Slide> {
         out.push(slide("Your longest wait", duration(*secs), lines));
     }
 
+    if let Some((top, n)) = s.paths.first() {
+        let max = *n;
+        let lines: Vec<String> = s
+            .paths
+            .iter()
+            .take(4)
+            .map(|(p, n)| {
+                format!(
+                    "{:<24} {} {}",
+                    truncate_start(p, 24),
+                    bar(*n, max, 16),
+                    group(*n)
+                )
+            })
+            .collect();
+        out.push(slide(
+            "The file you kept coming back to",
+            truncate_start(top, 40),
+            lines,
+        ));
+    }
+
     if s.sudo_retries > 0 {
         let mut lines = vec!["Ran it, got told no, ran it again with sudo.".to_string()];
         if let Some((program, n)) = &s.sudo_retry_top {
@@ -279,6 +301,17 @@ fn truncate(s: &str, max: usize) -> String {
     }
 }
 
+/// Like `truncate`, but keeps the end, which is the interesting part of a path.
+fn truncate_start(s: &str, max: usize) -> String {
+    let n = s.chars().count();
+    if n <= max {
+        s.to_string()
+    } else {
+        let tail: String = s.chars().skip(n - (max - 1)).collect();
+        format!("…{tail}")
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -291,6 +324,7 @@ mod tests {
             timestamp,
             shell: Shell::Zsh,
             elapsed: None,
+            paths: vec![],
         }
     }
 
@@ -390,5 +424,6 @@ mod tests {
     fn long_program_names_are_cut_to_fit_the_bar_chart() {
         assert_eq!(truncate("docker-compose", 10), "docker-co…");
         assert_eq!(truncate("ls", 10), "ls");
+        assert_eq!(truncate_start("src/render/slides.rs", 10), "…slides.rs");
     }
 }

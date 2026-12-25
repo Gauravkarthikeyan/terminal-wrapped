@@ -37,6 +37,8 @@ pub struct Stats {
     pub sudo_retry_top: Option<(String, usize)>,
     /// The command that ran longest and for how many seconds (zsh EXTENDED_HISTORY only).
     pub longest_running: Option<(String, u64)>,
+    /// Files named in commands, most often first (fish only). Never leaves the local slides.
+    pub paths: Vec<(String, usize)>,
 }
 
 /// `utc_offset` is the local time zone's offset from UTC, in seconds.
@@ -49,6 +51,7 @@ pub fn compute(entries: &[Entry], utc_offset: i64) -> Stats {
     let mut retried: HashMap<&str, usize> = HashMap::new();
     let mut longest: Option<&str> = None;
     let mut slowest: Option<(&str, u64)> = None;
+    let mut paths: HashMap<&str, usize> = HashMap::new();
     let (mut sudo, mut force_pushes, mut pipes, mut timestamped) = (0, 0, 0, 0);
     let mut previous: Option<&str> = None;
 
@@ -61,6 +64,9 @@ pub fn compute(entries: &[Entry], utc_offset: i64) -> Stats {
             && let Some(program) = before.split_whitespace().next()
         {
             *retried.entry(program).or_default() += 1;
+        }
+        for path in &entry.paths {
+            *paths.entry(path.as_str()).or_default() += 1;
         }
         if let Some(secs) = entry.elapsed
             && !command.is_empty()
@@ -129,6 +135,7 @@ pub fn compute(entries: &[Entry], utc_offset: i64) -> Stats {
         sudo_retries: retried.iter().map(|(_, n)| n).sum(),
         sudo_retry_top: retried.into_iter().next(),
         longest_running: slowest.map(|(c, s)| (c.to_string(), s)),
+        paths: ranked(paths),
     }
 }
 
@@ -216,6 +223,7 @@ mod tests {
             timestamp,
             shell: Shell::Bash,
             elapsed: None,
+            paths: vec![],
         }
     }
 

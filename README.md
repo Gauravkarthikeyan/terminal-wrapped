@@ -79,7 +79,7 @@ them off.
 |---|---|---|
 | bash | `$HISTFILE`, `~/.bash_history` | `HISTTIMEFORMAT` timestamp lines (`#1764096000`) |
 | zsh | `$HISTFILE`, `$ZDOTDIR/.zsh_history`, `~/.zsh_history`, `~/.histfile` | `EXTENDED_HISTORY`, multi-line commands, metafied bytes |
-| fish | `$XDG_DATA_HOME/fish/fish_history` (or `~/.local/share/...`) | `- cmd:` / `when:` records, `\n` and `\\` escapes |
+| fish | `$XDG_DATA_HOME/fish/fish_history` (or `~/.local/share/...`) | `- cmd:` / `when:` / `paths:` records, `\n` and `\\` escapes |
 
 A file is matched by name first and by its first line otherwise, so a renamed
 backup like `history-2025.txt` still works.
@@ -141,7 +141,7 @@ have a higher bar so the specific ones get a chance.
 - [x] release workflow: Linux (musl), macOS and Windows binaries on every `v*` tag
 - [x] `--year` for histories with timestamps
 - [x] a year-over-year slide with `--year`: change in commands, fastest riser, newcomer
-- [ ] most-touched files, from the `paths:` list fish keeps for each command
+- [x] most-touched files, from the `paths:` list fish keeps for each command (local slides only)
 - [x] zsh's elapsed-time field: your longest-running command
 
 ## License

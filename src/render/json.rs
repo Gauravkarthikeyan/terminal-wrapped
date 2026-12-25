@@ -160,4 +160,19 @@ mod tests {
         assert!(j.contains("\"persona\":{\"name\":\"The Generalist\""));
         assert_eq!(j.matches('{').count(), j.matches('}').count());
     }
+
+    #[test]
+    fn commands_and_file_paths_never_leave_the_machine() {
+        let entry = crate::parse::Entry {
+            command: "curl -H 'token: hunter2' https://example.com".into(),
+            timestamp: Some(1_764_000_000),
+            shell: crate::parse::Shell::Fish,
+            elapsed: Some(900),
+            paths: vec!["notes/secret-plans.md".into()],
+        };
+        let j = to_json(&Report::build(vec![], &[entry.clone(), entry], 0));
+        assert!(j.contains("\"curl\""), "the program name is fine");
+        assert!(!j.contains("hunter2"));
+        assert!(!j.contains("secret-plans"));
+    }
 }

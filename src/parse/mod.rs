@@ -22,4 +22,6 @@ pub struct Entry {
     pub shell: Shell,
     /// How long it ran, in seconds. Only zsh's EXTENDED_HISTORY records this.
     pub elapsed: Option<u64>,
+    /// Arguments that were existing files when it ran. Only fish records these.
+    pub paths: Vec<String>,
 }

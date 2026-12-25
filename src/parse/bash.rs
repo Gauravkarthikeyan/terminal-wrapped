@@ -27,6 +27,7 @@ pub fn parse(input: &str) -> Vec<Entry> {
             timestamp: pending_ts.take(),
             shell: Shell::Bash,
             elapsed: None,
+            paths: vec![],
         });
     }
     entries

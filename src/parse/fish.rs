@@ -9,6 +9,8 @@
 //!     - src/main.rs
 //! ```
 //!
+//! `paths` lists the arguments that were existing files when the command ran.
+//!
 //! It is not real YAML: fish writes it with its own serialiser, which escapes
 //! only backslashes (`\\`) and newlines (`\n`) inside `cmd`. So a tiny line
 //! scanner is both simpler and more faithful than pulling in a YAML crate.
@@ -25,14 +27,19 @@ pub fn parse(input: &str) -> Vec<Entry> {
                 timestamp: None,
                 shell: Shell::Fish,
                 elapsed: None,
+                paths: vec![],
             });
         } else if let Some(when) = line.strip_prefix("  when: ") {
             // `when` belongs to the most recent `- cmd:` record.
             if let Some(last) = entries.last_mut() {
                 last.timestamp = when.trim().parse().ok();
             }
+        } else if let Some(path) = line.strip_prefix("    - ") {
+            // Items of the `paths:` list under the most recent record.
+            if let Some(last) = entries.last_mut() {
+                last.paths.push(unescape(path));
+            }
         }
-        // `paths:` and its items are ignored.
     }
 
     entries.retain(|e| !e.command.trim().is_empty());
@@ -64,6 +71,15 @@ fn unescape(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn paths_belong_to_their_command() {
+        let e = parse(
+            "- cmd: vim src/main.rs\n  when: 1\n  paths:\n    - src/main.rs\n- cmd: ls\n  when: 2\n",
+        );
+        assert_eq!(e[0].paths, ["src/main.rs"]);
+        assert!(e[1].paths.is_empty());
+    }
 
     #[test]
     fn records_with_timestamps_and_paths() {

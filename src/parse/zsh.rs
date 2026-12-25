@@ -45,6 +45,7 @@ pub fn parse(raw: &[u8]) -> Vec<Entry> {
             timestamp,
             shell: Shell::Zsh,
             elapsed,
+            paths: vec![],
         });
     }
     entries
