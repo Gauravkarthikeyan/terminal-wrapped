@@ -157,3 +157,4 @@
 : 1764535722:4;docker run --rm -it -v "$PWD":/work -w /work -e RUST_LOG=debug -p 8080:8080 --name scratch rust:1-slim cargo run --release -- --port 8080
 : 1764535903:0;apt install hyperfine
 : 1764535907:7;sudo apt install hyperfine
+: 1764536100:754;cargo build --release

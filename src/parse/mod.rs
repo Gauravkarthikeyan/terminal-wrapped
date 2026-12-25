@@ -20,4 +20,6 @@ pub struct Entry {
     /// Unix timestamp in seconds, when the shell recorded one.
     pub timestamp: Option<i64>,
     pub shell: Shell,
+    /// How long it ran, in seconds. Only zsh's EXTENDED_HISTORY records this.
+    pub elapsed: Option<u64>,
 }

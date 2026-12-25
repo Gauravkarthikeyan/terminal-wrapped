@@ -35,6 +35,8 @@ pub struct Stats {
     pub sudo_retries: usize,
     /// The program that needed it most, with its count.
     pub sudo_retry_top: Option<(String, usize)>,
+    /// The command that ran longest and for how many seconds (zsh EXTENDED_HISTORY only).
+    pub longest_running: Option<(String, u64)>,
 }
 
 /// `utc_offset` is the local time zone's offset from UTC, in seconds.
@@ -46,6 +48,7 @@ pub fn compute(entries: &[Entry], utc_offset: i64) -> Stats {
     let mut per_day: HashMap<i64, usize> = HashMap::new();
     let mut retried: HashMap<&str, usize> = HashMap::new();
     let mut longest: Option<&str> = None;
+    let mut slowest: Option<(&str, u64)> = None;
     let (mut sudo, mut force_pushes, mut pipes, mut timestamped) = (0, 0, 0, 0);
     let mut previous: Option<&str> = None;
 
@@ -58,6 +61,12 @@ pub fn compute(entries: &[Entry], utc_offset: i64) -> Stats {
             && let Some(program) = before.split_whitespace().next()
         {
             *retried.entry(program).or_default() += 1;
+        }
+        if let Some(secs) = entry.elapsed
+            && !command.is_empty()
+            && slowest.is_none_or(|(_, s)| secs > s)
+        {
+            slowest = Some((command, secs));
         }
         if !command.is_empty() {
             previous = Some(command);
@@ -119,6 +128,7 @@ pub fn compute(entries: &[Entry], utc_offset: i64) -> Stats {
         longest_command: longest.map(str::to_string),
         sudo_retries: retried.iter().map(|(_, n)| n).sum(),
         sudo_retry_top: retried.into_iter().next(),
+        longest_running: slowest.map(|(c, s)| (c.to_string(), s)),
     }
 }
 
@@ -205,6 +215,7 @@ mod tests {
             command: command.to_string(),
             timestamp,
             shell: Shell::Bash,
+            elapsed: None,
         }
     }
 
@@ -325,6 +336,20 @@ mod tests {
         );
         assert_eq!(s.sudo_retries, 3);
         assert_eq!(s.sudo_retry_top, Some(("apt".to_string(), 2)));
+    }
+
+    #[test]
+    fn longest_running_command_needs_elapsed_times() {
+        let mut slow = at("cargo build --release", None);
+        slow.elapsed = Some(754);
+        let mut quick = at("ls", None);
+        quick.elapsed = Some(0);
+        let s = compute(&[quick, slow, at("sleep 9999", None)], 0);
+        assert_eq!(
+            s.longest_running,
+            Some(("cargo build --release".into(), 754))
+        );
+        assert_eq!(compute(&[at("ls", None)], 0).longest_running, None);
     }
 
     #[test]

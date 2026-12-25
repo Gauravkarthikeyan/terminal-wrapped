@@ -136,6 +136,7 @@ mod tests {
             command: "<script>&x".into(),
             timestamp: None,
             shell: Shell::Bash,
+            elapsed: None,
         }];
         let card = svg(&Report::build(vec![], &entries, 0));
         assert!(card.contains("&lt;script&gt;&amp;x"));

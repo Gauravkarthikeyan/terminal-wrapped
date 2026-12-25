@@ -120,6 +120,19 @@ pub fn slides(r: &Report) -> Vec<Slide> {
         ));
     }
 
+    if let Some((cmd, secs)) = s.longest_running.as_ref().filter(|(_, secs)| *secs >= 60) {
+        let mut lines = hard_wrap(cmd, ONE_LINER_WIDTH, 2);
+        lines.push(
+            match secs {
+                0..600 => "Long enough to check your phone. Twice.",
+                600..3600 => "Long enough to make tea and forget about it.",
+                _ => "Long enough to go home.",
+            }
+            .to_string(),
+        );
+        out.push(slide("Your longest wait", duration(*secs), lines));
+    }
+
     if s.sudo_retries > 0 {
         let mut lines = vec!["Ran it, got told no, ran it again with sudo.".to_string()];
         if let Some((program, n)) = &s.sudo_retry_top {
@@ -198,6 +211,15 @@ const LONG: usize = 40;
 /// The card's text width, so a command with no spaces still fits.
 const ONE_LINER_WIDTH: usize = 54;
 
+/// 45 -> "45 s", 754 -> "12 min 34 s", 3900 -> "1 h 5 min".
+pub fn duration(secs: u64) -> String {
+    match secs {
+        0..60 => format!("{secs} s"),
+        60..3600 => format!("{} min {} s", secs / 60, secs % 60),
+        _ => format!("{} h {} min", secs / 3600, secs % 3600 / 60),
+    }
+}
+
 /// "Tue 14 Oct 2025".
 pub fn date(days: i64) -> String {
     const DAYS: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -268,6 +290,7 @@ mod tests {
             command: command.into(),
             timestamp,
             shell: Shell::Zsh,
+            elapsed: None,
         }
     }
 
@@ -299,6 +322,9 @@ mod tests {
         entries.push(entry("apt install jq", None));
         entries.push(entry("sudo apt install jq", None));
         entries.push(entry(&format!("echo {}", "x".repeat(200)), None));
+        let mut build = entry("cargo build --release", None);
+        build.elapsed = Some(754);
+        entries.push(build);
         entries.push(entry("sl", None));
         let r = Report::build(vec![(PathBuf::from("h"), entries.len())], &entries, 0);
         let all = slides(&r);
@@ -312,6 +338,7 @@ mod tests {
                 "Your terminal was busiest at",
                 "Your most chaotic day",
                 "Your longest one-liner",
+                "Your longest wait",
                 "You forgot sudo",
                 "Your signature typo",
                 "Your terminal personality",
@@ -335,6 +362,13 @@ mod tests {
             .unwrap();
         assert_eq!(c.headline, "+50% commands");
         assert_eq!(c.lines[1], "Fastest riser: `cargo`, 5 → 15.");
+    }
+
+    #[test]
+    fn durations_pick_a_sensible_unit() {
+        assert_eq!(duration(45), "45 s");
+        assert_eq!(duration(754), "12 min 34 s");
+        assert_eq!(duration(3900), "1 h 5 min");
     }
 
     #[test]

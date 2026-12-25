@@ -72,6 +72,10 @@ pub fn write(out: &mut impl Write, r: &Report) -> io::Result<()> {
             writeln!(out, "  new this year: {prog} ({n})")?;
         }
     }
+    if let Some((cmd, secs)) = &s.longest_running {
+        let program = cmd.split_whitespace().next().unwrap_or("");
+        writeln!(out, "longest wait: {program}, {}", slides::duration(*secs))?;
+    }
     if s.sudo_retries > 0 {
         writeln!(out, "forgot sudo: {} times", s.sudo_retries)?;
     }

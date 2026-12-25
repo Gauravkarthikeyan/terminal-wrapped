@@ -24,6 +24,7 @@ pub fn parse(input: &str) -> Vec<Entry> {
                 command: unescape(cmd),
                 timestamp: None,
                 shell: Shell::Fish,
+                elapsed: None,
             });
         } else if let Some(when) = line.strip_prefix("  when: ") {
             // `when` belongs to the most recent `- cmd:` record.

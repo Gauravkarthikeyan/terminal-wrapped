@@ -33,9 +33,9 @@ pub fn parse(raw: &[u8]) -> Vec<Entry> {
             }
         }
 
-        let (timestamp, command) = match split_extended(&line) {
-            Some((ts, cmd)) => (Some(ts), cmd),
-            None => (None, line.as_str()),
+        let (timestamp, elapsed, command) = match split_extended(&line) {
+            Some((ts, secs, cmd)) => (Some(ts), Some(secs), cmd),
+            None => (None, None, line.as_str()),
         };
         if command.trim().is_empty() {
             continue;
@@ -44,20 +44,21 @@ pub fn parse(raw: &[u8]) -> Vec<Entry> {
             command: command.to_string(),
             timestamp,
             shell: Shell::Zsh,
+            elapsed,
         });
     }
     entries
 }
 
-/// `: 1700000000:12;git push` -> (1700000000, "git push")
-fn split_extended(line: &str) -> Option<(i64, &str)> {
+/// `: 1700000000:12;git push` -> (1700000000, 12, "git push")
+fn split_extended(line: &str) -> Option<(i64, u64, &str)> {
     let rest = line.strip_prefix(": ")?;
     let (meta, command) = rest.split_once(';')?;
     let (start, elapsed) = meta.split_once(':')?;
-    if !elapsed.bytes().all(|b| b.is_ascii_digit()) {
+    if elapsed.is_empty() || !elapsed.bytes().all(|b| b.is_ascii_digit()) {
         return None;
     }
-    Some((start.parse().ok()?, command))
+    Some((start.parse().ok()?, elapsed.parse().ok()?, command))
 }
 
 fn unmetafy(raw: &[u8]) -> Vec<u8> {
@@ -78,6 +79,17 @@ fn unmetafy(raw: &[u8]) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn extended_history_keeps_how_long_a_command_ran() {
+        let e = parse(b": 1700000000:754;cargo build --release\nls\n");
+        assert_eq!(e[0].elapsed, Some(754));
+        assert_eq!(e[1].elapsed, None);
+        assert_eq!(
+            parse(b": 1700000000:+5;ls\n")[0].command,
+            ": 1700000000:+5;ls"
+        );
+    }
 
     #[test]
     fn extended_history() {

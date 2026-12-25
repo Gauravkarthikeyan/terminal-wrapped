@@ -7,7 +7,7 @@ times. My terminal knows far more embarrassing things about me: how many times I
 typed `gti`, how often I `git push --force` after midnight, and that `ls` is
 somehow my second most-used "program". So I'm building the Wrapped it deserves.
 
-<img src="docs/demo.svg" alt="terminal-wrapped revealing, one slide at a time: 159 commands, git as the top program, git status as the favourite git command, a busiest hour of 00:00 with 72% of commands after midnight, Wed 26 Nov 2025 as the most chaotic day, a 137-character docker run one-liner, two forgotten sudos, sl as the signature typo, and the persona The Force Pusher." width="565">
+<img src="docs/demo.svg" alt="terminal-wrapped revealing, one slide at a time: 160 commands, git as the top program, git status as the favourite git command, a busiest hour of 00:00 with 72% of commands after midnight, Wed 26 Nov 2025 as the most chaotic day, a 137-character docker run one-liner, a 12-minute cargo build, two forgotten sudos, sl as the signature typo, and the persona The Force Pusher." width="565">
 
 That's a real run on the sample history in [`examples/`](examples/), a made-up
 week of a student who codes at night, recorded from the terminal and turned
@@ -16,13 +16,13 @@ into an SVG by [`scripts/demo_svg.py`](scripts/demo_svg.py). Piped, or with
 
 ```text
 $ terminal-wrapped --plain examples/night-owl.zsh_history
-    159 commands  examples/night-owl.zsh_history
+    160 commands  examples/night-owl.zsh_history
 
-159 commands, 159 with timestamps
+160 commands, 160 with timestamps
 top programs:
       63  git
       26  ls
-      20  cargo
+      21  cargo
       13  vim
       11  docker
 git: status (28), push (12), commit (11)
@@ -32,6 +32,7 @@ night owl: 72% of commands between 00:00 and 05:00
 longest streak: 8 days
 most chaotic day: Wed 26 Nov 2025 (31 commands)
 longest command: 137 characters
+longest wait: cargo, 12 min 34 s
 forgot sudo: 2 times
 typos: sl → ls (4x), gti → git (1x)
 
@@ -48,7 +49,7 @@ sudo: 2  force pushes: 5  pipes per command: 0.03
 `--card wrapped.svg` also writes a card to share. Same rule: program names and
 counts, never a full command line.
 
-<img src="docs/card.svg" alt="A shareable card: 'you are The Force Pusher', top programs as bars (git 63, ls 26, cargo 20, vim 13, docker 11), 159 commands, 72% after midnight, an 8 day streak, and the signature typo sl → ls." width="360">
+<img src="docs/card.svg" alt="A shareable card: 'you are The Force Pusher', top programs as bars (git 63, ls 26, cargo 21, vim 13, docker 11), 160 commands, 72% after midnight, an 8 day streak, and the signature typo sl → ls." width="360">
 
 ## Try it
 
@@ -122,6 +123,10 @@ have a higher bar so the specific ones get a chance.
   `apt install jq`. That pair is what gets counted as a forgotten sudo. The
   date on the "most chaotic day" slide comes from Howard Hinnant's
   `civil_from_days`, about ten lines, instead of a date crate.
+- **zsh only knows how long a command ran if it waits to save it.** With
+  `INC_APPEND_HISTORY` the line is written before the command starts, so the
+  elapsed field is always 0 and the "longest wait" slide never shows up.
+  `INC_APPEND_HISTORY_TIME` (or the default, saving on exit) records real times.
 - **The standard library can't tell you your time zone.** Rather than add a time
   crate for one number, it asks `date +%z`.
 
@@ -137,7 +142,7 @@ have a higher bar so the specific ones get a chance.
 - [x] `--year` for histories with timestamps
 - [x] a year-over-year slide with `--year`: change in commands, fastest riser, newcomer
 - [ ] most-touched files, from the `paths:` list fish keeps for each command
-- [ ] zsh's elapsed-time field: your longest-running command
+- [x] zsh's elapsed-time field: your longest-running command
 
 ## License
 

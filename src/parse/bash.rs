@@ -26,6 +26,7 @@ pub fn parse(input: &str) -> Vec<Entry> {
             command: command.to_string(),
             timestamp: pending_ts.take(),
             shell: Shell::Bash,
+            elapsed: None,
         });
     }
     entries

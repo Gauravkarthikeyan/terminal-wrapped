@@ -55,7 +55,7 @@ fn to_json(r: &Report) -> String {
         "\"sources\":[{}],\"year\":{},\"total\":{},\"timestamped\":{},\"programs\":{},\"git\":{},\
          \"hours\":[{}],\"peak_hour\":{},\"night_owl\":{},\"longest_streak\":{},\"sudo\":{},\
          \"force_pushes\":{},\"pipes_per_command\":{},\"busiest_day\":{},\
-         \"longest_command_chars\":{},\"sudo_retries\":{},\"compare\":{},\"typos\":[{}],\
+         \"longest_command_chars\":{},\"longest_wait\":{},\"sudo_retries\":{},\"compare\":{},\"typos\":[{}],\
          \"persona\":{{\"name\":{},\"tagline\":{},\"traits\":[{}]}}",
         sources.join(","),
         r.year.map_or("null".into(), |y| y.to_string()),
@@ -76,6 +76,11 @@ fn to_json(r: &Report) -> String {
         }),
         // Only the length: the command itself stays on your machine.
         s.longest_command.as_ref().map_or(0, |c| c.chars().count()),
+        // Program name and seconds only, like everything else in here.
+        s.longest_running.as_ref().map_or("null".into(), |(cmd, secs)| {
+            let program = cmd.split_whitespace().next().unwrap_or("");
+            format!("{{\"program\":{},\"seconds\":{secs}}}", string(program))
+        }),
         s.sudo_retries,
         r.compare.as_ref().map_or("null".into(), |c| {
             let riser = c.riser.as_ref().map_or("null".into(), |(p, b, n)| {
